@@ -1,4 +1,4 @@
-"""Command Bus - автобус команд с единым pipeline."""
+"""Command Bus - агрегатор команд с единым pipeline."""
 
 from typing import Dict, Type, Any, Optional
 import time
@@ -11,7 +11,7 @@ from src.validation.exceptions import ValidationError
 
 class CommandBus:
     """
-    Автобус команд с единым pipeline выполнения.
+    Агрегатор команд с единым pipeline выполнения.
     
     Обязанности:
     - регистрация команд

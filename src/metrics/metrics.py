@@ -38,9 +38,6 @@ class CommandMetrics:
 class Metrics:
     """
     Сбор метрик выполнения команд.
-    
-    Реализован как singleton для глобального доступа.
-    Thread-safe с использованием Lock.
     """
     
     _instance: Optional["Metrics"] = None
