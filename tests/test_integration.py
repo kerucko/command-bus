@@ -1,5 +1,3 @@
-"""Интеграционные тесты Command Bus."""
-
 import pytest
 
 from src.bus.command_bus import CommandBus
@@ -18,10 +16,8 @@ from src.metrics.metrics import Metrics
 
 
 class TestCommandBus:
-    """Тесты CommandBus."""
-    
+
     def setup_method(self):
-        """Настройка перед каждым тестом."""
         Metrics().reset()
         self.bus = CommandBus()
         self.bus.register(CreateUserCommand)
@@ -29,7 +25,6 @@ class TestCommandBus:
         self.bus.register(UpdateUserAgeCommand)
     
     def test_successful_command_execution(self):
-        """Тест: успешное выполнение команды."""
         ctx = {"users": []}
         
         result = self.bus.run(
@@ -47,7 +42,6 @@ class TestCommandBus:
         assert len(ctx["users"]) == 1
     
     def test_validation_error(self):
-        """Тест: ошибка валидации входных данных."""
         ctx = {"users": []}
         
         with pytest.raises(ValidationError) as exc_info:
@@ -62,7 +56,6 @@ class TestCommandBus:
         assert "3" in str(exc_info.value)
     
     def test_validation_error_wrong_type(self):
-        """Тест: ошибка валидации неверного типа."""
         ctx = {"users": []}
         
         with pytest.raises(ValidationError) as exc_info:
@@ -77,7 +70,6 @@ class TestCommandBus:
         assert "int" in str(exc_info.value).lower()
     
     def test_validation_error_missing_required(self):
-        """Тест: ошибка валидации отсутствующего обязательного поля."""
         ctx = {"users": []}
         
         with pytest.raises(ValidationError) as exc_info:
@@ -92,7 +84,6 @@ class TestCommandBus:
         assert "required" in str(exc_info.value).lower()
     
     def test_business_error_duplicate_username(self):
-        """Тест: бизнес-ошибка - дубликат имени пользователя."""
         ctx = {"users": [{"id": 1, "username": "john", "email": "john@test.com"}]}
         
         with pytest.raises(BusinessError) as exc_info:
@@ -107,7 +98,6 @@ class TestCommandBus:
         assert "already exists" in str(exc_info.value)
     
     def test_business_error_user_not_found(self):
-        """Тест: бизнес-ошибка - пользователь не найден."""
         ctx = {"users": []}
         
         with pytest.raises(BusinessError) as exc_info:
@@ -121,7 +111,6 @@ class TestCommandBus:
         assert "not found" in str(exc_info.value)
     
     def test_business_error_role_already_granted(self):
-        """Тест: бизнес-ошибка - роль уже выдана."""
         ctx = {
             "users": [
                 {"id": 1, "username": "john", "roles": ["admin"]}
@@ -139,7 +128,6 @@ class TestCommandBus:
         assert "already has role" in str(exc_info.value)
     
     def test_metrics_success(self):
-        """Тест: корректность метрик при успешном выполнении."""
         ctx = {"users": []}
         
         self.bus.run("create_user", ctx, username="john", email="john@test.com")
@@ -153,7 +141,6 @@ class TestCommandBus:
         assert metrics["create_user"]["avg_duration"] > 0
     
     def test_metrics_error(self):
-        """Тест: корректность метрик при ошибке валидации."""
         ctx = {"users": []}
         
         with pytest.raises(ValidationError):
@@ -164,7 +151,6 @@ class TestCommandBus:
         assert metrics["create_user"]["errors"] >= 1
     
     def test_metrics_business_error(self):
-        """Тест: корректность метрик при бизнес-ошибке."""
         ctx = {"users": [{"id": 1, "username": "john"}]}
         
         with pytest.raises(BusinessError):
@@ -175,7 +161,6 @@ class TestCommandBus:
         assert metrics["create_user"]["errors"] == 1
     
     def test_no_shared_state_between_commands(self):
-        """Тест: отсутствие побочных эффектов между командами."""
         ctx1 = {"users": []}
         ctx2 = {"users": []}
         
@@ -202,14 +187,12 @@ class TestCommandBus:
         assert ctx2["users"][0]["username"] == "user2"
     
     def test_command_not_found(self):
-        """Тест: команда не найдена."""
         ctx = {"users": []}
         
         with pytest.raises(CommandNotFoundError):
             self.bus.run("unknown_command", ctx)
     
     def test_multiple_commands_same_context(self):
-        """Тест: несколько команд в одном контексте."""
         ctx = {"users": []}
         
         user = self.bus.run(
@@ -242,7 +225,6 @@ class TestCommandBus:
         assert ctx["users"][0]["age"] == 30
     
     def test_metrics_aggregated(self):
-        """Тест: агрегация метрик по нескольким вызовам."""
         Metrics().reset()
         
         ctx = {"users": []}
@@ -261,20 +243,16 @@ class TestCommandBus:
 
 
 class TestMetrics:
-    """Тесты класса Metrics."""
-    
+
     def setup_method(self):
-        """Настройка перед каждым тестом."""
         Metrics().reset()
     
     def test_singleton(self):
-        """Тест: singleton паттерн."""
         m1 = Metrics()
         m2 = Metrics()
         assert m1 is m2
     
     def test_record_success(self):
-        """Тест: запись успешного выполнения."""
         metrics = Metrics()
         
         metrics.record_success("test_cmd", 0.1)
@@ -287,7 +265,6 @@ class TestMetrics:
         assert snapshot["test_cmd"]["avg_duration"] == pytest.approx(0.15)
     
     def test_record_error(self):
-        """Тест: запись ошибки."""
         metrics = Metrics()
         
         metrics.record_error("test_cmd", 0.1, "ValueError")
@@ -299,7 +276,6 @@ class TestMetrics:
         assert snapshot["test_cmd"]["errors"] == 2
     
     def test_reset(self):
-        """Тест: сброс метрик."""
         metrics = Metrics()
         
         metrics.record_success("test_cmd", 0.1)
@@ -310,10 +286,8 @@ class TestMetrics:
 
 
 class TestValidationSchema:
-    """Тесты валидатора схемы."""
-    
+
     def test_required_field(self):
-        """Тест: обязательное поле."""
         from src.validation.schema import SchemaValidator
         
         schema = {"name": {"required": True, "type": str}}
@@ -326,7 +300,6 @@ class TestValidationSchema:
             validator.validate({})
     
     def test_type_check(self):
-        """Тест: проверка типа."""
         from src.validation.schema import SchemaValidator
         
         schema = {"age": {"required": True, "type": int}}
@@ -339,7 +312,6 @@ class TestValidationSchema:
             validator.validate({"age": "25"})
     
     def test_min_max(self):
-        """Тест: проверка диапазона."""
         from src.validation.schema import SchemaValidator
         
         schema = {"age": {"required": True, "type": int, "min": 0, "max": 130}}
@@ -355,7 +327,6 @@ class TestValidationSchema:
             validator.validate({"age": 200})
     
     def test_allowed_values(self):
-        """Тест: допустимые значения."""
         from src.validation.schema import SchemaValidator
         
         schema = {
@@ -363,16 +334,13 @@ class TestValidationSchema:
         }
         validator = SchemaValidator(schema)
         
-        # OK
         result = validator.validate({"role": "admin"})
         assert result["role"] == "admin"
         
-        # Недопустимое значение
         with pytest.raises(ValidationError):
             validator.validate({"role": "superadmin"})
     
     def test_no_mutation(self):
-        """Тест: отсутствие мутации входных данных."""
         from src.validation.schema import SchemaValidator
         
         schema = {"name": {"required": True, "type": str}}
@@ -381,7 +349,5 @@ class TestValidationSchema:
         original_data = {"name": "John"}
         result = validator.validate(original_data)
         
-        # Оригинальные данные не изменились
         assert original_data == {"name": "John"}
-        # Результат - копия
         assert result is not original_data
